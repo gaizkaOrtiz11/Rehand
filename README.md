@@ -1,42 +1,12 @@
 # Rehand
 
-Rehand is a second-hand marketplace in the style of Vinted and Wallapop, built as the course project for
-**Interactive Web Technologies** at KTU. Members list items with photos, haggle through offers, chat with
+Rehand is a second-hand marketplace in the style of Vinted and Wallapop. Members list items with photos, haggle through offers, chat with
 sellers, pay with a simulated wallet and review each other after the sale. An admin moderates reports,
 users and categories.
 
 Stack: Java 21, Spring Boot 3.5, Thymeleaf (server-rendered HTML5), Spring Security, Spring Data JPA,
 MySQL 8 (MariaDB works too), plain hand-written CSS3 and a few lines of JavaScript. Everything is served by
 the application itself: there are no CDN links, external fonts or external scripts.
-
-**Build status:** steps 1 to 6 are in place: the skeleton and database, accounts (registration, login, profile),
-the catalog (browse, search, listing pages, publishing with photos, seller pages), the wallet (balance, simulated
-top-up and withdrawal, filtered transaction history), orders (buy now with the wallet, purchases and sales,
-ship, confirm delivery, release the payment, cancel with a refund, automatic completion 48 hours after delivery)
-and offers (offer below the asking price, accept, decline, counter, withdraw, a negotiation page per offer chain,
-checkout at the agreed price, automatic expiry). Chat, reviews and the admin area arrive in the following steps.
-The 24 demo listings, five demo orders (`demo-orders.sql`, ids from 5000) and five demo offers
-(`demo-offers.sql`, ids from 7000) are loaded at startup (set `APP_LOAD_DEMO_DATA=false` to start without them).
-Security hardening (see `docs/hardening-notes.md`): no seeded accounts in production, login and sign-up brakes,
-CSP and other security headers, sessions ended on password change, ban and role change, and "Delete account".
-
-- Step 7a, chat: "Message seller" on a listing, inbox under Messages with an unread count, threads that refresh
-  every 8 seconds, two demo conversations (`demo-chat.sql`, ids from 8000). Script: `docs/step-7a-notes.md`.
-- Step 7b, community: notifications page with an unread badge, favorites, following sellers and saved searches
-  with alerts for new matching listings (`demo-community.sql`, ids from 9000). Script: `docs/step-7b-notes.md`.
-- Step 8, reviews, reports and admin: star reviews after a completed order (average on the seller page), "Report"
-  on listings and members, and the admin area at `/admin` (statistics, report queue, users, listings, category tree)
-  with demo reviews and reports (`demo-moderation.sql`, ids from 9500). Script: `docs/step-8-notes.md`.
-
-Quick test of steps 4 and 5: log in as `mikel@rehand.test`, open Orders (purchases 5002 to 5004), open order 5002
-and click "All good, release payment"; then buy the dining chair (`/listings/1019`), log in as `ausra@rehand.test`,
-mark the sale as shipped under Orders, Sales, and follow the money under Wallet. The full scripts are in
-`docs/step-4-notes.md` and `docs/step-5-notes.md`.
-
-Quick test of step 6: log in as `ausra@rehand.test` and open Offers: mikel_b offered €30.00 for the puffer jacket
-(Received) and countered €170.00 on the city bike (Sent). Then log in as `mikel@rehand.test`, offer €18.00 on
-the daypack (`/listings/1004`), counter and accept as ausra and check out at the agreed price as mikel. The full
-script is in `docs/step-6-notes.md`.
 
 ## Requirements
 
