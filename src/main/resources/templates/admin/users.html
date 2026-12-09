@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Users', '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Users | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Users</h1>
+                <p>Search members, ban or unban them and change who is an administrator.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{admin/fragments :: nav('users')}"></nav>
+
+        <form class="admin-filter" action="/admin/users" method="get" th:action="@{/admin/users}" role="search">
+            <div class="field field--wide">
+                <label class="label" for="q">Email or username</label>
+                <input class="input" id="q" type="search" name="q" maxlength="120" value="" th:value="${q}">
+            </div>
+            <div class="field">
+                <label class="label" for="status">Status</label>
+                <select class="select" id="status" name="status">
+                    <option value="">Any status</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s == statusFilter}"
+                            th:text="#{${'userStatus.' + s.name()}}" value="ACTIVE">Active</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="label" for="role">Role</label>
+                <select class="select" id="role" name="role">
+                    <option value="">Any role</option>
+                    <option th:each="r : ${roles}" th:value="${r.name()}" th:selected="${r == roleFilter}"
+                            th:text="#{${'role.' + r.name()}}" value="MEMBER">Member</option>
+                </select>
+            </div>
+            <button class="btn btn--primary" type="submit">Search</button>
+            <a class="btn btn--ghost" href="/admin/users" th:href="@{/admin/users}">Clear</a>
+        </form>
+
+        <p class="admin-result" th:text="${users.totalElements + (users.totalElements == 1 ? ' account' : ' accounts')}">3 accounts</p>
+
+        <div class="table-wrap" th:unless="${users.empty}">
+            <table class="table admin-table">
+                <thead>
+                <tr>
+                    <th scope="col">Member</th>
+                    <th scope="col">City</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Joined</th>
+                    <th scope="col" class="text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users.content}">
+                    <td>
+                        <span class="cell-main" th:text="${u.username}">mikel_b</span>
+                        <span class="cell-sub" th:text="${u.email}">mikel@rehand.test</span>
+                    </td>
+                    <td th:text="${u.city != null} ? ${u.city} : '-'">Vilnius</td>
+                    <td th:text="#{${'role.' + u.role.name()}}">Member</td>
+                    <td><span class="badge" th:classappend="${'badge--' + #strings.toLowerCase(u.status.name())}"
+                              th:text="#{${'userStatus.' + u.status.name()}}">Active</span></td>
+                    <td>
+                        <time datetime="2026-01-01" th:datetime="${#temporals.format(u.createdAt, 'yyyy-MM-dd')}"
+                              th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}">1 Jan 2026</time>
+                    </td>
+                    <td>
+                        <div class="row-actions" th:if="${u.id != meId}">
+                            <form action="/admin/users/3/ban" method="post" th:if="${!u.banned and !u.admin}"
+                                  th:action="@{/admin/users/{id}/ban(id=${u.id})}"
+                                  th:attr="data-confirm=${'Ban ' + u.username + '? They cannot log in any more and their available listings are hidden.'}"
+                                  data-confirm="Ban this member?">
+                                <input type="hidden" name="back" value="/admin/users" th:value="${back}">
+                                <button class="btn btn--danger btn--sm" type="submit">Ban</button>
+                            </form>
+                            <form action="/admin/users/3/unban" method="post" th:if="${u.banned}"
+                                  th:action="@{/admin/users/{id}/unban(id=${u.id})}">
+                                <input type="hidden" name="back" value="/admin/users" th:value="${back}">
+                                <button class="btn btn--secondary btn--sm" type="submit">Unban</button>
+                            </form>
+                            <form action="/admin/users/3/role" method="post" th:if="${!u.admin and !u.banned}"
+                                  th:action="@{/admin/users/{id}/role(id=${u.id})}"
+                                  th:attr="data-confirm=${'Make ' + u.username + ' an administrator? They get full access to this area.'}"
+                                  data-confirm="Make this member an administrator?">
+                                <input type="hidden" name="role" value="ADMIN">
+                                <input type="hidden" name="back" value="/admin/users" th:value="${back}">
+                                <button class="btn btn--secondary btn--sm" type="submit">Make admin</button>
+                            </form>
+                            <form action="/admin/users/3/role" method="post" th:if="${u.admin}"
+                                  th:action="@{/admin/users/{id}/role(id=${u.id})}"
+                                  th:attr="data-confirm=${'Make ' + u.username + ' a member? They lose access to the admin area.'}"
+                                  data-confirm="Make this administrator a member?">
+                                <input type="hidden" name="role" value="MEMBER">
+                                <input type="hidden" name="back" value="/admin/users" th:value="${back}">
+                                <button class="btn btn--secondary btn--sm" type="submit">Make member</button>
+                            </form>
+                        </div>
+                        <p class="text-muted text-right" th:if="${u.id == meId}">This is you</p>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${users.empty}">
+            <h2 class="empty-state__title">No account matches</h2>
+            <p>Try part of the email address or the username, or clear the filters.</p>
+            <a class="btn btn--secondary" href="/admin/users" th:href="@{/admin/users}">Show everyone</a>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${users.number + 1}, ${users.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

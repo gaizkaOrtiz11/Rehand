@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Listings', '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Listings | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Listings</h1>
+                <p>Every listing in every status. Remove what breaks the rules, restore what was removed by mistake.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{admin/fragments :: nav('listings')}"></nav>
+
+        <form class="admin-filter" action="/admin/listings" method="get" th:action="@{/admin/listings}" role="search">
+            <div class="field field--wide">
+                <label class="label" for="q">Title or seller</label>
+                <input class="input" id="q" type="search" name="q" maxlength="120" value="" th:value="${q}">
+            </div>
+            <div class="field">
+                <label class="label" for="status">Status</label>
+                <select class="select" id="status" name="status">
+                    <option value="">Any status</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s == statusFilter}"
+                            th:text="#{${'listingStatus.' + s.name()}}" value="ACTIVE">Available</option>
+                </select>
+            </div>
+            <button class="btn btn--primary" type="submit">Search</button>
+            <a class="btn btn--ghost" href="/admin/listings" th:href="@{/admin/listings}">Clear</a>
+        </form>
+
+        <p class="admin-result" th:text="${listings.totalElements + (listings.totalElements == 1 ? ' listing' : ' listings')}">24 listings</p>
+
+        <div class="table-wrap" th:unless="${listings.empty}">
+            <table class="table admin-table">
+                <thead>
+                <tr>
+                    <th scope="col">Listing</th>
+                    <th scope="col">Seller</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="num">Price</th>
+                    <th scope="col" class="text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${listings.content}">
+                    <td>
+                        <a class="cell-main" href="/listings/1000" th:href="@{/listings/{id}(id=${l.id})}" th:text="${l.title}">Quilted puffer jacket</a>
+                        <span class="cell-sub" th:text="${'#' + l.id + ', listed ' + #temporals.format(l.createdAt, 'd MMM yyyy')}">#1000, listed 1 Dec 2026</span>
+                    </td>
+                    <td>
+                        <span th:text="${l.seller.username}">ausra_k</span>
+                        <span class="badge badge--banned" th:if="${l.seller.banned}">Banned</span>
+                    </td>
+                    <td th:text="${l.category.name}">Women's clothing</td>
+                    <td><span class="badge" th:classappend="${'badge--' + #strings.toLowerCase(l.status.name())}"
+                              th:text="#{${'listingStatus.' + l.status.name()}}">Available</span></td>
+                    <td class="num price" th:text="'€' + ${#numbers.formatDecimal(l.price, 1, 'COMMA', 2, 'POINT')}">€38.00</td>
+                    <td>
+                        <div class="row-actions">
+                            <form action="/admin/listings/1000/remove" method="post"
+                                  th:if="${l.status.name() == 'ACTIVE' or l.status.name() == 'HIDDEN'}"
+                                  th:action="@{/admin/listings/{id}/remove(id=${l.id})}"
+                                  th:attr="data-confirm=${'Remove &quot;' + l.title + '&quot;? The seller is told and open offers are declined.'}"
+                                  data-confirm="Remove this listing?">
+                                <input type="hidden" name="back" value="/admin/listings" th:value="${back}">
+                                <button class="btn btn--danger btn--sm" type="submit">Remove</button>
+                            </form>
+                            <form action="/admin/listings/1000/restore" method="post" th:if="${l.status.name() == 'REMOVED'}"
+                                  th:action="@{/admin/listings/{id}/restore(id=${l.id})}">
+                                <input type="hidden" name="back" value="/admin/listings" th:value="${back}">
+                                <button class="btn btn--secondary btn--sm" type="submit">Restore</button>
+                            </form>
+                            <span class="text-muted" th:if="${l.status.name() == 'SOLD' or l.status.name() == 'RESERVED'}">Locked by an order or offer</span>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${listings.empty}">
+            <h2 class="empty-state__title">No listing matches</h2>
+            <p>Try another word from the title or the seller's username.</p>
+            <a class="btn btn--secondary" href="/admin/listings" th:href="@{/admin/listings}">Show all listings</a>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${listings.number + 1}, ${listings.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

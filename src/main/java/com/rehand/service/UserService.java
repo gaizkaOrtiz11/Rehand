@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,15 +33,27 @@ public class UserService {
     private final WalletRepository walletRepository;
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
+    private final SessionInvalidator sessionInvalidator;
 
+    @Autowired
     public UserService(UserRepository userRepository,
                        WalletRepository walletRepository,
                        PasswordEncoder passwordEncoder,
-                       FileStorageService fileStorageService) {
+                       FileStorageService fileStorageService,
+                       SessionInvalidator sessionInvalidator) {
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
         this.passwordEncoder = passwordEncoder;
         this.fileStorageService = fileStorageService;
+        this.sessionInvalidator = sessionInvalidator;
+    }
+
+    /** Without session tracking (unit tests): ban and password change then end no sessions. */
+    public UserService(UserRepository userRepository,
+                       WalletRepository walletRepository,
+                       PasswordEncoder passwordEncoder,
+                       FileStorageService fileStorageService) {
+        this(userRepository, walletRepository, passwordEncoder, fileStorageService, SessionInvalidator.none());
     }
 
     // ---------------------------------------------------------------- lookups
@@ -168,6 +181,16 @@ public class UserService {
      */
     @Transactional
     public void changePassword(Long userId, String currentPassword, String newPassword) {
+        changePassword(userId, currentPassword, newPassword, null);
+    }
+
+    /**
+     * Changes the password and logs the account out everywhere else: every session except
+     * {@code keepSessionId} (the one that made the change) is expired. Old remember-me cookies stop working
+     * by themselves, because their signature contains the password hash.
+     */
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword, String keepSessionId) {
         User user = getById(userId);
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BusinessRuleException("Your current password is not correct.");
@@ -178,6 +201,59 @@ public class UserService {
         requireBcryptLength(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        sessionInvalidator.expireAllExcept(userId, keepSessionId);
+    }
+
+    // ------------------------------------------------------------ admin (step 8)
+
+    /**
+     * Bans an account: it can no longer log in (AppUserDetails reports it as disabled). Called by
+     * {@code AdminService}, which has already checked that the actor is an admin and not the target.
+     * Hiding the member's listings is done by the caller. Every live session of the account is expired
+     * (SessionInvalidator), so a member who is logged in is thrown out on the next click.
+     */
+    @Transactional
+    public User ban(Long userId) {
+        User user = getById(userId);
+        if (user.isAdmin()) {
+            throw new BusinessRuleException("Administrators cannot be banned. Make them a member first.");
+        }
+        if (user.isBanned()) {
+            throw new BusinessRuleException(user.getUsername() + " is already banned.");
+        }
+        user.setStatus(UserStatus.BANNED);
+        sessionInvalidator.expireAll(userId);
+        return user;
+    }
+
+    /** Lifts a ban: the member can log in again. Their hidden listings stay hidden until they unhide them. */
+    @Transactional
+    public User unban(Long userId) {
+        User user = getById(userId);
+        if (!user.isBanned()) {
+            throw new BusinessRuleException(user.getUsername() + " is not banned.");
+        }
+        user.setStatus(UserStatus.ACTIVE);
+        return user;
+    }
+
+    /** Makes the account an admin or a member. A banned account cannot become an admin. */
+    @Transactional
+    public User changeRole(Long userId, Role role) {
+        if (role == null) {
+            throw new BusinessRuleException("Choose a role.");
+        }
+        User user = getById(userId);
+        if (user.getRole() == role) {
+            throw new BusinessRuleException(user.getUsername() + " already has that role.");
+        }
+        if (role == Role.ADMIN && user.isBanned()) {
+            throw new BusinessRuleException("Unban " + user.getUsername() + " before making them an administrator.");
+        }
+        user.setRole(role);
+        // The role is copied into the session at login: end the sessions so the new role applies at once.
+        sessionInvalidator.expireAll(userId);
+        return user;
     }
 
     private static void requireBcryptLength(String password) {

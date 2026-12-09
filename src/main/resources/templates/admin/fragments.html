@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Admin fragments</title>
+</head>
+<!--
+  ADMIN FRAGMENTS (Thymeleaf)
+
+  nav(active) : the admin tabs. active is one of dashboard, reports, users, listings, categories.
+                The open report count comes from AdminModelAdvice (model attribute adminOpenReports).
+-->
+<body>
+
+<nav class="admin-nav" aria-label="Admin sections" th:fragment="nav(active)">
+    <ul class="admin-nav__list">
+        <li><a class="admin-nav__link" href="/admin" th:href="@{/admin}"
+               th:classappend="${active == 'dashboard'} ? 'is-active'"
+               th:attr="aria-current=${active == 'dashboard'} ? 'page'">Overview</a></li>
+        <li><a class="admin-nav__link" href="/admin/reports" th:href="@{/admin/reports}"
+               th:classappend="${active == 'reports'} ? 'is-active'"
+               th:attr="aria-current=${active == 'reports'} ? 'page'">Reports<span class="admin-nav__count"
+               th:if="${adminOpenReports != null and adminOpenReports > 0}" th:text="${adminOpenReports}">2</span></a></li>
+        <li><a class="admin-nav__link" href="/admin/users" th:href="@{/admin/users}"
+               th:classappend="${active == 'users'} ? 'is-active'"
+               th:attr="aria-current=${active == 'users'} ? 'page'">Users</a></li>
+        <li><a class="admin-nav__link" href="/admin/listings" th:href="@{/admin/listings}"
+               th:classappend="${active == 'listings'} ? 'is-active'"
+               th:attr="aria-current=${active == 'listings'} ? 'page'">Listings</a></li>
+        <li><a class="admin-nav__link" href="/admin/categories" th:href="@{/admin/categories}"
+               th:classappend="${active == 'categories'} ? 'is-active'"
+               th:attr="aria-current=${active == 'categories'} ? 'page'">Categories</a></li>
+    </ul>
+</nav>
+
+</body>
+</html>

@@ -26,6 +26,8 @@
 
                 <p class="alert alert--error" role="alert" th:if="${param.error != null}">Wrong email or password. Please try again.</p>
                 <p class="alert alert--error" role="alert" th:if="${param.banned != null}">This account has been suspended by a moderator, so it cannot log in.</p>
+                <p class="alert alert--error" role="alert" th:if="${param.locked != null}">Too many failed attempts. For your safety, logging in to this account (or from this network) is paused for 15 minutes.</p>
+                <p class="alert alert--warning" role="status" th:if="${param.expired != null}">You were logged out because the password of this account was changed, or the account was updated by a moderator. Log in again to continue.</p>
                 <p class="alert alert--success" role="status" th:if="${param.registered != null}">Your account is ready. Log in to continue.</p>
                 <p class="alert alert--info" role="status" th:if="${param.logout != null}">You have been logged out.</p>
 

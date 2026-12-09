@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Categories', '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Categories | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Categories</h1>
+                <p>The tree has up to three levels. Listings live in the most specific category.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{admin/fragments :: nav('categories')}"></nav>
+
+        <div class="admin-detail">
+            <section aria-labelledby="tree-title">
+                <h2 class="visually-hidden" id="tree-title">Category tree</h2>
+                <div class="table-wrap">
+                    <table class="table admin-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Name and address</th>
+                            <th scope="col" class="num">Order</th>
+                            <th scope="col" class="num">Listings</th>
+                            <th scope="col" class="text-right">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${rows}" th:class="${'tree-depth-' + c.depth}">
+                            <td>
+                                <span class="tree-name">
+                                    <span class="tree-marker" aria-hidden="true" th:if="${c.depth > 0}"></span>
+                                    <span th:text="${c.name}">Clothing and shoes</span>
+                                </span>
+                                <span class="cell-sub slug" th:text="${'/categories/' + c.slug}">/categories/clothing-shoes</span>
+                            </td>
+                            <td class="num" th:text="${c.sortOrder}">1</td>
+                            <td class="num" th:text="${c.listingCount}">0</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn btn--secondary btn--sm" href="/admin/categories/1"
+                                       th:href="@{/admin/categories/{id}(id=${c.id})}"
+                                       th:attr="aria-label=${'Edit ' + c.name}">Edit</a>
+                                    <form action="/admin/categories/1/delete" method="post" th:if="${c.deletable}"
+                                          th:action="@{/admin/categories/{id}/delete(id=${c.id})}"
+                                          th:attr="data-confirm=${'Delete the category ' + c.name + '? This cannot be undone.'}"
+                                          data-confirm="Delete this category?">
+                                        <button class="btn btn--danger btn--sm" type="submit"
+                                                th:attr="aria-label=${'Delete ' + c.name}">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${rows.isEmpty()}">
+                            <td colspan="4" class="text-muted">No categories yet. Create the first one with the form.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-4 text-muted">Delete appears only for categories without subcategories and without listings
+                    in any status, so no listing ever loses its category.</p>
+            </section>
+
+            <aside>
+                <section class="panel panel--raised" aria-labelledby="new-title">
+                    <h2 class="panel__title" id="new-title">New category</h2>
+                    <form class="form" action="/admin/categories" method="post" novalidate
+                          th:action="@{/admin/categories}" th:object="${categoryForm}">
+                        <div th:replace="~{fragments/forms :: globalErrors}"></div>
+                        <div th:replace="~{fragments/forms :: textField('name', 'Name', 'text', true, 'Up to 80 characters.')}"></div>
+                        <div th:replace="~{fragments/forms :: textField('slug', 'Address (slug)', 'text', false, 'Leave empty to make it from the name, for example winter-coats.')}"></div>
+                        <div class="field" th:classappend="${#fields.hasErrors('parentId')} ? 'has-error'">
+                            <label class="label" for="parentId">Parent</label>
+                            <select class="select" id="parentId" th:field="*{parentId}" aria-describedby="parentId-help">
+                                <option value="">None (top level)</option>
+                                <option th:each="p : ${parentOptions}" th:value="${p.id}" th:text="${p.indentedName}" value="1">Clothing and shoes</option>
+                            </select>
+                            <div th:replace="~{fragments/forms :: fieldHelp('parentId', 'Only first and second level categories can have subcategories.')}"></div>
+                        </div>
+                        <div th:replace="~{fragments/forms :: numberField('sortOrder', 'Sort order', '0', '9999', '1', true, 'Lower numbers come first inside the parent.')}"></div>
+                        <div class="form-actions">
+                            <button class="btn btn--primary" type="submit">Create category</button>
+                        </div>
+                    </form>
+                </section>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

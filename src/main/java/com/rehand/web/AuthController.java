@@ -8,6 +8,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.rehand.domain.User;
 import com.rehand.dto.RegisterForm;
 import com.rehand.exception.BusinessRuleException;
+import com.rehand.security.LoginAttemptService;
 import com.rehand.service.AppUserDetails;
 import com.rehand.service.UserService;
 
@@ -33,10 +35,14 @@ import com.rehand.service.UserService;
 public class AuthController {
 
     private final UserService userService;
+    private final LoginAttemptService loginAttemptService;
+    private final SessionRegistry sessionRegistry;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
-    public AuthController(UserService userService) {
+    public AuthController(UserService userService, LoginAttemptService loginAttemptService, SessionRegistry sessionRegistry) {
         this.userService = userService;
+        this.loginAttemptService = loginAttemptService;
+        this.sessionRegistry = sessionRegistry;
     }
 
     @GetMapping("/login")
@@ -65,6 +71,11 @@ public class AuthController {
                            RedirectAttributes redirect) {
         if (me != null) {
             return "redirect:/";
+        }
+        // At most LoginAttemptService.MAX_REGISTRATIONS_PER_IP attempts per client IP and hour (security audit #5).
+        if (!loginAttemptService.tryRegistration(request.getRemoteAddr())) {
+            result.reject("register.limited", "Too many sign-ups from your network in the last hour. Please try again later.");
+            return "register";
         }
         if (form.getEmail() != null && !result.hasFieldErrors("email") && userService.isEmailTaken(form.getEmail())) {
             result.rejectValue("email", "email.taken", "That email address is already registered. Try logging in instead.");
@@ -108,5 +119,8 @@ public class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
+        // Form login registers its sessions itself; this one is registered by hand so a later ban or
+        // password change can end it too (SessionInvalidator).
+        sessionRegistry.registerNewSession(request.getSession().getId(), principal);
     }
 }

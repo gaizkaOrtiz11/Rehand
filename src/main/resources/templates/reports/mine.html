@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('My reports', '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>My reports | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container container--medium">
+
+        <div class="page-header">
+            <div>
+                <h1>My reports</h1>
+                <p>Listings and members you reported, and what the administrators decided.</p>
+            </div>
+        </div>
+
+        <div class="table-wrap" th:unless="${reports.empty}">
+            <table class="table admin-table">
+                <thead>
+                <tr>
+                    <th scope="col">About</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col">Sent</th>
+                    <th scope="col">Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${reports.content}">
+                    <td th:if="${r.aboutListing}">
+                        <a class="cell-main" href="/listings/1003" th:if="${r.listing.status.name() != 'REMOVED'}"
+                           th:href="@{/listings/{id}(id=${r.listing.id})}" th:text="${r.listing.title}">Court sneakers</a>
+                        <span class="cell-main" th:if="${r.listing.status.name() == 'REMOVED'}" th:text="${r.listing.title}">Court sneakers</span>
+                        <span class="cell-sub">Listing</span>
+                    </td>
+                    <td th:unless="${r.aboutListing}">
+                        <span class="cell-main" th:text="${r.reportedUser.username}">ausra_k</span>
+                        <span class="cell-sub">Member</span>
+                    </td>
+                    <td th:text="#{${'reportReason.' + r.reason.name()}}">Spam</td>
+                    <td>
+                        <time datetime="2026-01-01" th:datetime="${#temporals.format(r.createdAt, 'yyyy-MM-dd')}"
+                              th:text="${#temporals.format(r.createdAt, 'd MMM yyyy')}">1 Jan 2026</time>
+                    </td>
+                    <td><span class="badge"
+                              th:classappend="${r.open} ? 'badge--pending' : (${r.status.name() == 'DISMISSED'} ? 'badge--neutral' : 'badge--accent')"
+                              th:text="#{${'reportStatus.' + r.status.name()}}">Open</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${reports.empty}">
+            <h2 class="empty-state__title">You have not reported anything</h2>
+            <p>If a listing or a member breaks the rules, open it and use "Report" at the bottom of the page.</p>
+            <a class="btn btn--secondary" href="/listings" th:href="@{/listings}">Browse listings</a>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${reports.number + 1}, ${reports.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

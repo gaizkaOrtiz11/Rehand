@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Reports', '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Reports | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Reports</h1>
+                <p>Complaints from members about listings and other members. Open reports are listed oldest first.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{admin/fragments :: nav('reports')}"></nav>
+
+        <form class="admin-filter" action="/admin/reports" method="get" th:action="@{/admin/reports}">
+            <div class="field">
+                <label class="label" for="status">Status</label>
+                <select class="select" id="status" name="status" data-auto-submit>
+                    <option value="all" th:selected="${filter == null}">All reports</option>
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s == filter}"
+                            th:text="#{${'reportStatus.' + s.name()}}" value="OPEN">Open</option>
+                </select>
+            </div>
+            <button class="btn btn--secondary" type="submit">Show</button>
+        </form>
+
+        <p class="admin-result" th:text="${reports.totalElements + (reports.totalElements == 1 ? ' report' : ' reports')}">2 reports</p>
+
+        <div class="table-wrap" th:unless="${reports.empty}">
+            <table class="table admin-table">
+                <thead>
+                <tr>
+                    <th scope="col">Report</th>
+                    <th scope="col">About</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col">Reported by</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${reports.content}">
+                    <td>
+                        <span class="cell-main" th:text="${'#' + r.id}">#9500</span>
+                        <span class="cell-sub" th:text="${#temporals.format(r.createdAt, 'd MMM yyyy, HH:mm')}">1 Dec 2026, 10:00</span>
+                    </td>
+                    <td th:if="${r.aboutListing}">
+                        <span class="cell-main" th:text="${r.listing.title}">Court sneakers, size 43</span>
+                        <span class="cell-sub" th:text="${'Listing by ' + r.listing.seller.username}">Listing by mikel_b</span>
+                    </td>
+                    <td th:unless="${r.aboutListing}">
+                        <span class="cell-main" th:text="${r.reportedUser.username}">ausra_k</span>
+                        <span class="cell-sub">Member</span>
+                    </td>
+                    <td th:text="#{${'reportReason.' + r.reason.name()}}">Prohibited item</td>
+                    <td th:text="${r.reporter.username}">ausra_k</td>
+                    <td><span class="badge"
+                              th:classappend="${r.open} ? 'badge--pending' : (${r.status.name() == 'DISMISSED'} ? 'badge--neutral' : 'badge--accent')"
+                              th:text="#{${'reportStatus.' + r.status.name()}}">Open</span></td>
+                    <td class="text-right">
+                        <a class="btn btn--secondary btn--sm" href="/admin/reports/9500"
+                           th:href="@{/admin/reports/{id}(id=${r.id})}" th:text="${r.open} ? 'Review' : 'View'">Review</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${reports.empty}">
+            <svg class="empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/>
+                <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <h2 class="empty-state__title">No reports here</h2>
+            <p th:text="${filter != null and filter.name() == 'OPEN'} ? 'The moderation queue is empty.' : 'No report matches this filter.'">The moderation queue is empty.</p>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${reports.number + 1}, ${reports.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

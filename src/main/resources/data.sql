@@ -8,10 +8,11 @@
 -- exist are left untouched, so a changed password or a renamed category is not
 -- reset on the next start.
 --
--- Demo accounts (plain passwords are listed in README.md only):
---   admin@rehand.test   role ADMIN
---   ausra@rehand.test   role MEMBER
---   mikel@rehand.test   role MEMBER
+-- Only the category tree lives here, so a production database (prod profile,
+-- no demo data) starts without any account. The demo accounts and their
+-- wallets are in demo-users.sql (loaded by config/DemoDataLoader.java when
+-- app.load-demo-data=true). In production the first administrator comes from
+-- the ADMIN_EMAIL and ADMIN_PASSWORD variables (config/AdminBootstrap.java).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -67,30 +68,3 @@ INSERT IGNORE INTO categories (id, parent_id, name, slug, sort_order) VALUES
     (81, 8, 'Skincare',              'skincare',             1),
     (82, 8, 'Makeup',                'makeup',               2),
     (83, 8, 'Fragrance',             'fragrance',            3);
-
--- ---------------------------------------------------------------------
--- Users: one admin, two demo members (BCrypt cost 10)
--- ---------------------------------------------------------------------
-INSERT IGNORE INTO users (id, email, username, password_hash, city, bio, role, status) VALUES
-    (1, 'admin@rehand.test', 'admin',
-        '$2b$10$7EyLv01dWTwZeaMMDfpVhuuq9oOMiUfacE0VuseKigd8PEssW/CNi',
-        'Kaunas', 'Rehand administrator.', 'ADMIN', 'ACTIVE'),
-    (2, 'ausra@rehand.test', 'ausra_k',
-        '$2b$10$IJiwSgAD/4XtgNLNxeb.M.SPdya8B3sjcwR5QoQ5ILQIpMUfM7j16',
-        'Kaunas', 'Selling things I no longer use. Quick replies.', 'MEMBER', 'ACTIVE'),
-    (3, 'mikel@rehand.test', 'mikel_b',
-        '$2b$10$IJiwSgAD/4XtgNLNxeb.M.SPdya8B3sjcwR5QoQ5ILQIpMUfM7j16',
-        'Vilnius', 'Student, mostly books and bike parts.', 'MEMBER', 'ACTIVE');
-
--- ---------------------------------------------------------------------
--- Wallets: one per user (wallet id equals user id)
--- ---------------------------------------------------------------------
-INSERT IGNORE INTO wallets (id, user_id, balance) VALUES
-    (1, 1, 0.00),
-    (2, 2, 150.00),
-    (3, 3, 75.50);
-
--- Opening top-ups so every non-zero balance has a ledger entry
-INSERT IGNORE INTO wallet_transactions (id, wallet_id, order_id, type, amount, balance_after) VALUES
-    (1, 2, NULL, 'TOP_UP', 150.00, 150.00),
-    (2, 3, NULL, 'TOP_UP',  75.50,  75.50);

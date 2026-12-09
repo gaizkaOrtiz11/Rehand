@@ -46,6 +46,27 @@
                 <strong th:text="${view.activeCount}">12</strong>
                 <span th:text="${view.activeCount == 1} ? 'item for sale' : 'items for sale'">items for sale</span>
             </p>
+
+            <!-- Rating (step 8) -->
+            <p class="seller-stat" th:if="${rating != null}">
+                <strong th:text="${rating.empty} ? '-' : ${rating.average}">4.5</strong>
+                <a href="/users/2/reviews" th:href="@{/users/{id}/reviews(id=${seller.id})}"
+                   th:text="${rating.empty} ? 'no reviews yet' : ${'average from ' + rating.countLabel}">average from 2 reviews</a>
+            </p>
+
+            <!-- Followers and Follow / Unfollow (step 7b) -->
+            <p class="seller-stat" th:if="${follow != null}">
+                <strong th:text="${follow.followers}">4</strong>
+                <span th:text="${follow.followersLabel}">followers</span>
+            </p>
+            <form action="/users/2/follow" method="post" th:if="${follow != null and follow.allowed}"
+                  th:action="@{/users/{id}/follow(id=${seller.id})}">
+                <button class="btn" type="submit"
+                        th:classappend="${follow.following} ? 'btn--secondary' : 'btn--primary'"
+                        th:text="${follow.following} ? 'Unfollow' : 'Follow'">Follow</button>
+            </form>
+            <a class="btn btn--primary" href="/login" sec:authorize="isAnonymous()" th:href="@{/login}">Log in to follow</a>
+            <a class="link-quiet" href="/following" th:if="${isMe}" th:href="@{/following}">Sellers you follow</a>
         </section>
 
         <section class="section" aria-labelledby="items-title">
@@ -70,6 +91,67 @@
 
             <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${view.listings.number + 1}, ${view.listings.totalPages}, ${pageBase})}"></div>
         </section>
+
+        <!-- Latest reviews and "Report user" (step 8) -->
+        <section class="section" aria-labelledby="reviews-title" th:if="${rating != null}">
+            <div class="section__header">
+                <h2 id="reviews-title">Reviews</h2>
+                <a href="/users/2/reviews" th:if="${rating.count > latestReviews.size()}"
+                   th:href="@{/users/{id}/reviews(id=${seller.id})}" th:text="${'See all ' + rating.countLabel}">See all 4 reviews</a>
+            </div>
+            <ul class="stack" th:unless="${latestReviews.isEmpty()}">
+                <li class="panel" th:each="r : ${latestReviews}">
+                    <p>
+                        <span role="img" aria-label="5 out of 5 stars" th:attr="aria-label=${r.rating + ' out of 5 stars'}"
+                              th:text="${r.stars}">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                        <strong th:text="${r.reviewer.username}">mikel_b</strong>
+                        <span class="text-muted" th:text="${'(' + #strings.toLowerCase(r.reviewerRole) + ')'}">(buyer)</span>
+                    </p>
+                    <p th:if="${r.comment != null}" th:text="${r.comment}">Quick and friendly.</p>
+                    <p class="text-muted">
+                        <span th:text="${r.order.listing.title}">Linen shade table lamp</span>,
+                        <time datetime="2026-01-01" th:datetime="${#temporals.format(r.createdAt, 'yyyy-MM-dd')}"
+                              th:text="${#temporals.format(r.createdAt, 'd MMM yyyy')}">1 Jan 2026</time>
+                    </p>
+                </li>
+            </ul>
+            <p class="text-muted" th:if="${latestReviews.isEmpty()}">
+                No reviews yet. Reviews appear here after a completed order.
+            </p>
+        </section>
+
+        <div class="section" th:unless="${isMe}">
+            <details>
+                <summary>Report this member</summary>
+                <form class="form mt-4" action="/reports" method="post" sec:authorize="isAuthenticated()"
+                      th:action="@{/reports}">
+                    <input type="hidden" name="userId" value="2" th:value="${seller.id}">
+                    <div class="field is-required">
+                        <label class="label" for="report-user-reason">Reason</label>
+                        <select class="select" id="report-user-reason" name="reason" required>
+                            <option value="">Choose a reason</option>
+                            <option th:each="r : ${reportReasons}" th:value="${r.name()}"
+                                    th:text="#{${'reportReason.' + r.name()}}" value="SPAM">Spam</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="report-user-details">Details (optional)</label>
+                        <textarea class="textarea" id="report-user-details" name="details" rows="3" maxlength="500"
+                                  aria-describedby="report-user-details-help"></textarea>
+                        <div class="field-help" id="report-user-details-help">
+                            <p class="field-hint">Up to 500 characters. Only administrators read reports.</p>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn--secondary" type="submit">Send report</button>
+                                <a href="/reports/mine" th:href="@{/reports/mine}">Your reports</a>
+                    </div>
+                </form>
+                <p class="mt-4" sec:authorize="isAnonymous()">
+                    <a href="/login" th:href="@{/login}">Log in</a> to report this member.
+                </p>
+            </details>
+        </div>
     </div>
 </main>
 

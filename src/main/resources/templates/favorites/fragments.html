@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Fragments shared by the "your stuff" pages of step 7b (favorites, following, saved searches).
+  tabs(active): active is 'favorites', 'following' or 'searches'.
+-->
+<body>
+
+<nav class="community-tabs" aria-label="Saved items" th:fragment="tabs(active)">
+    <ul class="community-tabs__list">
+        <li>
+            <a class="community-tabs__link" href="/favorites" th:href="@{/favorites}"
+               th:classappend="${active == 'favorites'} ? 'is-active'" th:attr="aria-current=${active == 'favorites'} ? 'page'">Favorites</a>
+        </li>
+        <li>
+            <a class="community-tabs__link" href="/following" th:href="@{/following}"
+               th:classappend="${active == 'following'} ? 'is-active'" th:attr="aria-current=${active == 'following'} ? 'page'">Following</a>
+        </li>
+        <li>
+            <a class="community-tabs__link" href="/saved-searches" th:href="@{/saved-searches}"
+               th:classappend="${active == 'searches'} ? 'is-active'" th:attr="aria-current=${active == 'searches'} ? 'page'">Saved searches</a>
+        </li>
+    </ul>
+</nav>
+
+</body>
+</html>

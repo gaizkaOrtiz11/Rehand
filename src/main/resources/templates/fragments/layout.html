@@ -79,6 +79,17 @@
                     <a class="site-nav__link" href="/offers" th:href="@{/offers}">Offers</a>
                 </li>
                 <li sec:authorize="isAuthenticated()">
+                    <a class="site-nav__link" href="/messages" th:href="@{/messages}">Messages<span class="nav-count"
+                       th:if="${navCounts != null and navCounts.unreadMessages > 0}" th:text="${navCounts.unreadMessages}">2</span></a>
+                </li>
+                <li sec:authorize="isAuthenticated()">
+                    <a class="site-nav__link" href="/notifications" th:href="@{/notifications}">Notifications<span class="nav-count"
+                       th:if="${navCounts != null and navCounts.unreadNotifications > 0}" th:text="${navCounts.unreadNotifications}">3</span></a>
+                </li>
+                <li sec:authorize="isAuthenticated()">
+                    <a class="site-nav__link" href="/favorites" th:href="@{/favorites}">Saved</a>
+                </li>
+                <li sec:authorize="isAuthenticated()">
                     <a class="site-nav__link" href="/wallet" th:href="@{/wallet}">Wallet</a>
                 </li>
                 <li sec:authorize="isAuthenticated()">
@@ -110,7 +121,7 @@
     <div class="container site-footer__inner">
         <div>
             <p><strong>rehand</strong></p>
-            <p>A student project for Interactive Web Technologies at KTU. Payments are simulated, no real money moves.</p>
+            <p>Buy and sell second-hand. Your payment stays in your Rehand wallet until the item arrives.</p>
         </div>
         <nav aria-label="Footer">
             <ul class="site-footer__links">

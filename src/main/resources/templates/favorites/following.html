@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Following', '/css/community.css')}">
+    <meta charset="utf-8">
+    <title>Following | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Following</h1>
+                <p>Sellers you follow. When one of them lists something new, you get a notification.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{favorites/fragments :: tabs('following')}"></nav>
+
+        <ul class="follow-list" th:unless="${sellers.empty}">
+            <li class="follow-row" th:each="f : ${sellers.content}" th:with="s=${f.seller}">
+                <img class="avatar follow-row__avatar" src="/img/placeholder-photo.svg" width="56" height="56" alt=""
+                     th:if="${s.avatarPath != null}" th:src="@{'/uploads/' + ${s.avatarPath}}">
+                <span class="avatar follow-row__avatar follow-row__initials" aria-hidden="true"
+                      th:if="${s.avatarPath == null}" th:text="${f.initials}">AK</span>
+                <div class="follow-row__main">
+                    <h2 class="follow-row__name">
+                        <a href="/users/2" th:href="@{/users/{id}(id=${s.id})}" th:text="${s.username}">ausra_k</a>
+                    </h2>
+                    <p class="follow-row__meta">
+                        <span th:text="${f.activeLabel}">5 items for sale</span>
+                        <span th:if="${s.city != null}" th:text="${s.city}">Kaunas</span>
+                        <span>Following since
+                            <time datetime="2026-01-01" th:datetime="${#temporals.format(f.since, 'yyyy-MM-dd')}"
+                                  th:text="${#temporals.format(f.since, 'd MMM yyyy')}">1 Jan 2026</time></span>
+                    </p>
+                </div>
+                <form class="follow-row__action" action="/users/2/follow" method="post"
+                      th:action="@{/users/{id}/follow(id=${s.id})}">
+                    <input type="hidden" name="from" value="following">
+                    <button class="btn btn--secondary btn--sm" type="submit">Unfollow<span class="visually-hidden" th:text="${' ' + s.username}"> ausra_k</span></button>
+                </form>
+            </li>
+        </ul>
+
+        <div class="empty-state" th:if="${sellers.empty}">
+            <svg class="empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="8" r="4"/>
+                <path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>
+                <path d="M19 8v6"/>
+                <path d="M16 11h6"/>
+            </svg>
+            <h2 class="empty-state__title">You do not follow anyone yet</h2>
+            <p>Open a seller's page and press Follow to hear about their new listings first.</p>
+            <a class="btn btn--primary" href="/listings" th:href="@{/listings}">Browse listings</a>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${sellers.number + 1}, ${sellers.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

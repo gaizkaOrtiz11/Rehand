@@ -27,6 +27,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.rehand.domain.ItemCondition;
 import com.rehand.domain.Listing;
 import com.rehand.domain.ListingStatus;
+import com.rehand.domain.ReportReason;
 import com.rehand.domain.Role;
 import com.rehand.dto.CategoryContext;
 import com.rehand.dto.CategoryGroup;
@@ -39,6 +40,7 @@ import com.rehand.exception.BusinessRuleException;
 import com.rehand.service.AppUserDetails;
 import com.rehand.service.CategoryService;
 import com.rehand.service.ListingService;
+import com.rehand.service.FavoriteService;
 import com.rehand.service.OfferService;
 
 /**
@@ -55,13 +57,15 @@ public class ListingController {
     private final CategoryService categoryService;
     private final MessageSource messages;
     private final OfferService offerService;
+    private final FavoriteService favoriteService;
 
     public ListingController(ListingService listingService, CategoryService categoryService, MessageSource messages,
-                             OfferService offerService) {
+                             OfferService offerService, FavoriteService favoriteService) {
         this.listingService = listingService;
         this.categoryService = categoryService;
         this.messages = messages;
         this.offerService = offerService;
+        this.favoriteService = favoriteService;
     }
 
     /** Blank text fields become null, so optional fields (brand, size, color) are stored as NULL. */
@@ -109,6 +113,8 @@ public class ListingController {
         ListingDetail detail = listingService.getDetail(id, actorId(me), isAdmin(me));
         model.addAttribute("detail", detail);
         model.addAttribute("offerPanel", offerService.panel(detail.getListing(), actorId(me)));
+        model.addAttribute("favorite", favoriteService.state(detail.getListing(), actorId(me)));
+        model.addAttribute("reportReasons", ReportReason.values());
         return "listings/detail";
     }
 

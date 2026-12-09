@@ -117,11 +117,12 @@ public class AppUserDetails implements UserDetails {
         if (!(o instanceof AppUserDetails other)) {
             return false;
         }
-        return Objects.equals(email, other.email);
+        return Objects.equals(id, other.id);
     }
 
+    /** By user id: the SessionRegistry finds every session of one account with it, even after an e-mail change. */
     @Override
     public int hashCode() {
-        return Objects.hashCode(email);
+        return Objects.hashCode(id);
     }
 }

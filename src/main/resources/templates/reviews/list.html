@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss(${'Reviews of ' + member.username}, '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Reviews | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container container--medium">
+
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/" th:href="@{/}">Home</a></li>
+                <li><a href="/users/2" th:href="@{/users/{id}(id=${member.id})}" th:text="${member.username}">ausra_k</a></li>
+                <li><span aria-current="page">Reviews</span></li>
+            </ol>
+        </nav>
+
+        <div class="page-header">
+            <div>
+                <h1>Reviews of <span th:text="${member.username}">ausra_k</span></h1>
+                <p>Left by buyers and sellers after a completed order. Each side reviews the other once per order.</p>
+            </div>
+            <div class="text-right" th:unless="${rating.empty}">
+                <p class="rating-big" th:text="${rating.average}">4.5</p>
+                <p class="text-muted">
+                    <span role="img" th:attr="aria-label=${'about ' + rating.average + ' out of 5 stars'}"
+                          aria-label="about 4.5 out of 5 stars" th:text="${rating.stars}">&#9733;&#9733;&#9733;&#9733;&#9734;</span>
+                    <span th:text="${rating.countLabel}">2 reviews</span>
+                </p>
+            </div>
+        </div>
+
+        <ul class="review-list" th:unless="${reviews.empty}">
+            <li class="panel" th:each="r : ${reviews.content}">
+                <p>
+                    <span role="img" aria-label="5 out of 5 stars" th:attr="aria-label=${r.rating + ' out of 5 stars'}"
+                          th:text="${r.stars}">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                    <a href="/users/3" th:href="@{/users/{id}(id=${r.reviewer.id})}" th:text="${r.reviewer.username}">mikel_b</a>
+                    <span class="text-muted" th:text="${'(' + #strings.toLowerCase(r.reviewerRole) + ')'}">(buyer)</span>
+                </p>
+                <p class="mt-4" th:if="${r.comment != null}" th:text="${r.comment}">Well packed and exactly as described.</p>
+                <p class="mt-4 text-muted">
+                    <span th:text="${r.order.listing.title}">Linen shade table lamp</span>,
+                    <time datetime="2026-01-01" th:datetime="${#temporals.format(r.createdAt, 'yyyy-MM-dd')}"
+                          th:text="${#temporals.format(r.createdAt, 'd MMM yyyy')}">1 Jan 2026</time>
+                </p>
+            </li>
+        </ul>
+
+        <div class="empty-state" th:if="${reviews.empty}">
+            <h2 class="empty-state__title">No reviews yet</h2>
+            <p>Reviews appear here once an order with this member is completed.</p>
+            <a class="btn btn--secondary" href="/users/2" th:href="@{/users/{id}(id=${member.id})}">Back to the profile</a>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${reviews.number + 1}, ${reviews.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

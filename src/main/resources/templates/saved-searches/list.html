@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Saved searches', '/css/community.css')}">
+    <meta charset="utf-8">
+    <title>Saved searches | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Saved searches</h1>
+                <p>Run a search again with one click. With alerts on, new matching listings show up in your notifications.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{favorites/fragments :: tabs('searches')}"></nav>
+
+        <p class="community-count" th:unless="${searches.isEmpty()}"
+           th:text="${searches.size() + ' of ' + maxSearches + ' saved searches'}">2 of 20 saved searches</p>
+
+        <ol class="search-list" th:unless="${searches.isEmpty()}">
+            <li class="search-row" th:each="s : ${searches}" th:classappend="${s.notify} ? 'has-alerts'">
+                <div class="search-row__main">
+                    <h2 class="search-row__name" th:text="${s.name}">Green jackets under 40</h2>
+                    <ul class="search-row__filters" aria-label="Filters of this search">
+                        <li class="chip" th:if="${s.keyword != null}" th:text="${'Keyword: ' + s.keyword}">Keyword: jacket</li>
+                        <li class="chip" th:if="${s.categoryName != null}" th:text="${s.categoryName}">Women's clothing</li>
+                        <li class="chip" th:if="${s.priceLabel != null}" th:text="${s.priceLabel}">Up to €40.00</li>
+                        <li class="chip" th:if="${s.condition != null}" th:text="#{${'condition.' + s.condition.name()}}">Very good</li>
+                        <li class="chip" th:if="${s.city != null}" th:text="${'City: ' + s.city}">City: Kaunas</li>
+                    </ul>
+                    <p class="search-row__meta">
+                        <span class="search-row__alert" th:text="${s.notify} ? 'Alerts on' : 'Alerts off'">Alerts on</span>
+                        <span>Saved
+                            <time datetime="2026-01-01" th:datetime="${#temporals.format(s.createdAt, 'yyyy-MM-dd')}"
+                                  th:text="${#temporals.format(s.createdAt, 'd MMM yyyy')}">1 Jan 2026</time></span>
+                    </p>
+                </div>
+                <div class="search-row__actions">
+                    <a class="btn btn--primary btn--sm" href="/listings" th:href="@{${s.runUrl}}">Run search<span class="visually-hidden" th:text="${' ' + s.name}"></span></a>
+                    <form action="/saved-searches/1/notify" method="post"
+                          th:action="@{/saved-searches/{id}/notify(id=${s.id})}">
+                        <input type="hidden" name="notify" value="false" th:value="${!s.notify}">
+                        <button class="btn btn--secondary btn--sm" type="submit"
+                                th:text="${s.notify} ? 'Turn alerts off' : 'Turn alerts on'">Turn alerts off</button>
+                    </form>
+                    <form action="/saved-searches/1/delete" method="post"
+                          th:action="@{/saved-searches/{id}/delete(id=${s.id})}"
+                          data-confirm="Delete this saved search?">
+                        <button class="btn btn--ghost btn--sm search-row__delete" type="submit">Delete<span class="visually-hidden" th:text="${' ' + s.name}"></span></button>
+                    </form>
+                </div>
+            </li>
+        </ol>
+
+        <div class="empty-state" th:if="${searches.isEmpty()}">
+            <svg class="empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="M21 21l-4.3-4.3"/>
+            </svg>
+            <h2 class="empty-state__title">No saved searches yet</h2>
+            <p>Set a few filters on the listings page, then use "Save this search". We can tell you when something new matches.</p>
+            <a class="btn btn--primary" href="/listings" th:href="@{/listings}">Browse listings</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

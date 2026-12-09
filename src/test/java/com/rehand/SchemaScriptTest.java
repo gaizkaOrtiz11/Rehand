@@ -66,6 +66,14 @@ class SchemaScriptTest {
     @Test
     void seedScriptExists() throws IOException {
         String sql = read("data.sql");
-        assertThat(sql).contains("INSERT IGNORE INTO categories").contains("INSERT IGNORE INTO users");
+        assertThat(sql).contains("INSERT IGNORE INTO categories");
+    }
+
+    /** Production runs data.sql but never the demo scripts, so no account with a published password may live in data.sql. */
+    @Test
+    void seedScriptHasNoAccountsAndDemoUsersScriptHasThem() throws IOException {
+        assertThat(read("data.sql")).doesNotContain("INSERT IGNORE INTO users").doesNotContain("INTO wallets");
+        assertThat(read("demo-users.sql")).contains("INSERT IGNORE INTO users")
+                .contains("INSERT IGNORE INTO wallets").contains("INSERT IGNORE INTO wallet_transactions");
     }
 }

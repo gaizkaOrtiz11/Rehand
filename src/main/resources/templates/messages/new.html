@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss(${'Message about ' + start.listing.title}, '/css/messages.css')}">
+    <meta charset="utf-8">
+    <title>New message | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container container--medium" th:with="o=${start.order},l=${start.listing}">
+
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/orders/1" th:href="@{/orders/{id}(id=${o.id})}" th:text="${'Order #' + o.id}">Order #1</a></li>
+                <li><span aria-current="page">New message</span></li>
+            </ol>
+        </nav>
+
+        <section class="chat-item" aria-labelledby="chat-item-title">
+            <img class="chat-item__thumb" src="/img/placeholder-photo.svg" width="72" height="90" alt=""
+                 th:src="${l.firstPhotoUrl != null} ? @{${l.firstPhotoUrl}} : @{/img/placeholder-photo.svg}">
+            <div class="chat-item__text">
+                <h1 class="chat-item__title" id="chat-item-title" th:text="${'Message the ' + start.counterpartRole}">Message the seller</h1>
+                <p class="chat-item__meta">
+                    About <a href="/listings/1" th:href="@{/listings/{id}(id=${l.id})}" th:text="${l.title}">Listing title</a>,
+                    order <span th:text="${'#' + o.id}">#1</span>
+                </p>
+            </div>
+        </section>
+
+        <section class="chat" aria-labelledby="chat-title">
+            <div class="chat__head">
+                <img class="chat__avatar" src="/img/placeholder-photo.svg" width="40" height="40" alt=""
+                     th:if="${start.counterpart.avatarPath != null}" th:src="@{'/uploads/' + ${start.counterpart.avatarPath}}">
+                <span class="chat__avatar chat__avatar--initials" aria-hidden="true"
+                      th:if="${start.counterpart.avatarPath == null}" th:text="${start.counterpartInitials}">AK</span>
+                <div>
+                    <h2 class="chat__title" id="chat-title" th:text="${start.counterpart.username}">ausra_k</h2>
+                    <p class="chat__role">You have not written to each other about this item yet.</p>
+                </div>
+            </div>
+
+            <form class="composer" id="composer" action="/orders/1/messages" method="post"
+                  th:action="@{/orders/{id}/messages(id=${o.id})}">
+                <label class="label" for="composer-body">Your first message</label>
+                <div class="composer__row">
+                    <textarea class="textarea composer__input" id="composer-body" name="body" rows="4" maxlength="1000" required
+                              aria-describedby="composer-help" placeholder="For example: the parcel is ready, when are you at home?"
+                              th:attr="maxlength=${bodyMax}" th:text="${draftBody}"></textarea>
+                    <button class="btn btn--primary composer__send" type="submit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 2L11 13"/>
+                            <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                        <span>Send</span>
+                    </button>
+                </div>
+                <p class="field-hint" id="composer-help">
+                    Plain text, up to <span th:text="${bodyMax}">1000</span> characters. The conversation then appears under Messages for both of you.
+                </p>
+            </form>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

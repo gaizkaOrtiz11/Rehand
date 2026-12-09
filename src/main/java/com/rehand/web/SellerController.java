@@ -13,10 +13,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.rehand.domain.Listing;
 import com.rehand.domain.ListingStatus;
+import com.rehand.domain.ReportReason;
 import com.rehand.dto.PageNav;
 import com.rehand.dto.SellerPageView;
 import com.rehand.service.AppUserDetails;
+import com.rehand.service.FollowService;
 import com.rehand.service.ListingService;
+import com.rehand.service.ReviewService;
 
 /** The public seller page {@code /users/{id}} and the member's own {@code /my/listings}. */
 @Controller
@@ -27,9 +30,13 @@ public class SellerController {
             ListingStatus.ACTIVE, ListingStatus.RESERVED, ListingStatus.SOLD, ListingStatus.HIDDEN);
 
     private final ListingService listingService;
+    private final FollowService followService;
+    private final ReviewService reviewService;
 
-    public SellerController(ListingService listingService) {
+    public SellerController(ListingService listingService, FollowService followService, ReviewService reviewService) {
         this.listingService = listingService;
+        this.followService = followService;
+        this.reviewService = reviewService;
     }
 
     @GetMapping("/users/{id:\\d+}")
@@ -41,8 +48,12 @@ public class SellerController {
         Page<Listing> listings = view.getListings();
         model.addAttribute("view", view);
         model.addAttribute("isMe", me != null && id.equals(me.getId()));
+        model.addAttribute("follow", followService.state(id, me == null ? null : me.getId()));
         model.addAttribute("pageWindow", PageNav.window(listings.getNumber() + 1, listings.getTotalPages()));
         model.addAttribute("pageBase", "/users/" + id + "?");
+        model.addAttribute("rating", reviewService.summary(id));
+        model.addAttribute("latestReviews", reviewService.latest(id, ReviewService.LATEST_COUNT));
+        model.addAttribute("reportReasons", ReportReason.values());
         return "users/seller";
     }
 

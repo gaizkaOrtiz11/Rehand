@@ -109,6 +109,53 @@
                     </details>
                 </section>
 
+                <!-- Reviews (step 8): only the two parties of a COMPLETED order see this block. -->
+                <section class="panel" id="review" aria-labelledby="review-title" th:if="${reviewPanel != null and reviewPanel.visible}">
+                    <h2 class="panel__title" id="review-title">Reviews</h2>
+                    <div class="stack">
+                        <form class="form" action="/orders/1/review" method="post" th:if="${reviewPanel.canReview}"
+                              th:action="@{/orders/{id}/review(id=${o.id})}">
+                            <fieldset class="field is-required">
+                                <legend class="legend">How was the deal with <span th:text="${reviewPanel.counterpartName}">ausra_k</span>?</legend>
+                                <div class="radio-group">
+                                    <label class="radio"><input type="radio" name="rating" value="5" required> <span><span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span> 5, excellent</span></label>
+                                    <label class="radio"><input type="radio" name="rating" value="4"> <span><span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9734;</span> 4, good</span></label>
+                                    <label class="radio"><input type="radio" name="rating" value="3"> <span><span aria-hidden="true">&#9733;&#9733;&#9733;&#9734;&#9734;</span> 3, fine</span></label>
+                                    <label class="radio"><input type="radio" name="rating" value="2"> <span><span aria-hidden="true">&#9733;&#9733;&#9734;&#9734;&#9734;</span> 2, poor</span></label>
+                                    <label class="radio"><input type="radio" name="rating" value="1"> <span><span aria-hidden="true">&#9733;&#9734;&#9734;&#9734;&#9734;</span> 1, bad</span></label>
+                                </div>
+                            </fieldset>
+                            <div class="field">
+                                <label class="label" for="review-comment">Comment (optional)</label>
+                                <textarea class="textarea" id="review-comment" name="comment" rows="3" maxlength="500"
+                                          aria-describedby="review-comment-help" th:text="${reviewComment}"></textarea>
+                                <div class="field-help" id="review-comment-help">
+                                    <p class="field-hint">Up to 500 characters. It appears on their public profile.</p>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn btn--primary" type="submit">Publish review</button>
+                            </div>
+                        </form>
+
+                        <div th:if="${reviewPanel.mine != null}">
+                            <p><strong>You reviewed:</strong>
+                                <span role="img" th:attr="aria-label=${reviewPanel.mine.rating + ' out of 5 stars'}"
+                                      th:text="${reviewPanel.mine.stars}" aria-label="4 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9734;</span></p>
+                            <p class="text-muted" th:if="${reviewPanel.mine.comment != null}" th:text="${reviewPanel.mine.comment}">Quick and friendly.</p>
+                        </div>
+
+                        <div th:if="${reviewPanel.theirs != null}">
+                            <p><strong th:text="${reviewPanel.counterpartName + ' reviewed you:'}">ausra_k reviewed you:</strong>
+                                <span role="img" th:attr="aria-label=${reviewPanel.theirs.rating + ' out of 5 stars'}"
+                                      th:text="${reviewPanel.theirs.stars}" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></p>
+                            <p class="text-muted" th:if="${reviewPanel.theirs.comment != null}" th:text="${reviewPanel.theirs.comment}">Paid fast.</p>
+                        </div>
+                        <p class="text-muted" th:if="${reviewPanel.theirs == null}"
+                           th:text="${reviewPanel.counterpartName + ' has not reviewed you yet.'}">ausra_k has not reviewed you yet.</p>
+                    </div>
+                </section>
+
                 <section class="panel" aria-labelledby="item-title">
                     <h2 class="panel__title" id="item-title">Item</h2>
                     <div class="order-item order-item--lg">
@@ -143,6 +190,8 @@
                             <p class="person__meta" th:if="${view.counterpart.city != null}" th:text="${view.counterpart.city}">Kaunas</p>
                         </div>
                     </div>
+                    <a class="btn btn--secondary btn--sm btn--block mt-4" href="/orders/1/messages" th:if="${!view.adminView}"
+                       th:href="@{/orders/{id}/messages(id=${o.id})}" th:text="${'Message ' + view.counterpart.username}">Message ausra_k</a>
                     <dl class="meta-list" th:if="${view.adminView}">
                         <dt>Buyer</dt>
                         <dd><a href="/users/3" th:href="@{/users/{id}(id=${o.buyer.id})}" th:text="${o.buyer.username}">mikel_b</a></dd>

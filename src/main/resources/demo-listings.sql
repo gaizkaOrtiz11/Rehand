@@ -2,7 +2,7 @@
 -- Rehand demo listings (idempotent: INSERT IGNORE with fixed ids)
 -- =====================================================================
 -- 24 listings for the two demo members (user ids 2 and 3) with photos from static/img/demo
--- (stored as demo/<file>.svg, shown at /img/demo/<file>.svg). Two listings are SOLD; none are RESERVED (a reservation only comes from an accepted offer).
+-- (stored as demo/<file>.svg, shown at /img/demo/<file>.svg). Two listings are SOLD, none are RESERVED (a reservation only comes from an accepted offer).
 -- Loaded after data.sql only when app.load-demo-data=true (see config/DemoDataLoader.java),
 -- or by hand:  mysql -u rehand -p rehand < src/main/resources/demo-listings.sql
 -- Do not put a semicolon inside a text value: the script runner splits statements at semicolons.

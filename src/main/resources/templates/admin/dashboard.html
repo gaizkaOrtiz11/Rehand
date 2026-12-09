@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Admin overview', '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Admin overview | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Administration</h1>
+                <p>Moderation queue, members, listings and the category tree.</p>
+            </div>
+            <form class="admin-period" action="/admin" method="get" th:action="@{/admin}">
+                <div class="field">
+                    <label class="label" for="period">Statistics period</label>
+                    <select class="select" id="period" name="period" data-auto-submit>
+                        <option th:each="p : ${periods}" th:value="${p}" th:selected="${p == view.period}"
+                                th:text="${p == 'all' ? 'All time' : 'Last ' + #strings.replace(p, 'd', '') + ' days'}"
+                                value="all">All time</option>
+                    </select>
+                </div>
+                <button class="btn btn--secondary" type="submit">Apply</button>
+            </form>
+        </div>
+
+        <nav th:replace="~{admin/fragments :: nav('dashboard')}"></nav>
+
+        <h2 class="visually-hidden">Key figures</h2>
+        <div class="stat-grid">
+            <div class="stat">
+                <p class="stat__label">Members</p>
+                <p class="stat__value" th:text="${view.users}">3</p>
+                <p class="stat__note" th:text="${view.bannedUsers + ' banned'}">0 banned</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label">Active listings</p>
+                <p class="stat__value" th:text="${view.activeListings}">20</p>
+                <p class="stat__note"><a href="/admin/listings" th:href="@{/admin/listings(status='ACTIVE')}">Moderate</a></p>
+            </div>
+            <div class="stat">
+                <p class="stat__label">Orders</p>
+                <p class="stat__value" th:text="${view.orders}">7</p>
+                <p class="stat__note">placed in the period</p>
+            </div>
+            <div class="stat stat--accent">
+                <p class="stat__label">Completed volume</p>
+                <p class="stat__value price" th:text="'€' + ${#numbers.formatDecimal(view.revenue, 1, 'COMMA', 2, 'POINT')}">€52.00</p>
+                <p class="stat__note">completed in the period</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label">Open reports</p>
+                <p class="stat__value" th:text="${view.openReports}">2</p>
+                <p class="stat__note"><a href="/admin/reports" th:href="@{/admin/reports}">Open the queue</a></p>
+            </div>
+            <div class="stat">
+                <p class="stat__label">Average order</p>
+                <p class="stat__value price" th:if="${view.averageCompleted != null}"
+                   th:text="'€' + ${#numbers.formatDecimal(view.averageCompleted, 1, 'COMMA', 2, 'POINT')}">€17.33</p>
+                <p class="stat__value" th:if="${view.averageCompleted == null}">-</p>
+                <p class="stat__note" th:text="${'over ' + view.completed + ' completed ' + (view.completed == 1 ? 'order' : 'orders')}">over 3 completed orders</p>
+            </div>
+        </div>
+
+        <div class="admin-grid">
+            <section class="panel" aria-labelledby="chart-title">
+                <h2 class="panel__title" id="chart-title">Orders per status</h2>
+                <div class="bar-chart" th:unless="${view.orders == 0}">
+                    <div class="bar-chart__row" th:each="b : ${view.orderBars}">
+                        <span class="bar-chart__label" th:text="#{${'orderStatus.' + b.key}}">Paid</span>
+                        <span class="bar" th:classappend="${b.widthClass}">
+                            <span class="bar__fill" th:classappend="${'bar__fill--' + #strings.toLowerCase(b.key)}"></span>
+                        </span>
+                        <span class="bar-chart__value" th:text="${b.count}">1</span>
+                    </div>
+                </div>
+                <p class="text-muted" th:if="${view.orders == 0}">No orders in this period.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="queue-title">
+                <h2 class="panel__title" id="queue-title">Oldest open reports first</h2>
+                <ul class="stack--sm" th:unless="${view.recentReports.isEmpty()}">
+                    <li th:each="r : ${view.recentReports}">
+                        <a href="/admin/reports/9500" th:href="@{/admin/reports/{id}(id=${r.id})}"
+                           th:text="${'#' + r.id + ' ' + #messages.msg('reportReason.' + r.reason.name())}">#9500 Prohibited item</a>
+                        <span class="text-muted"
+                              th:text="${r.aboutListing} ? ${'listing: ' + r.listing.title} : ${'member: ' + r.reportedUser.username}">listing: Court sneakers</span>
+                    </li>
+                </ul>
+                <p class="text-muted" th:if="${view.recentReports.isEmpty()}">The queue is empty. Nothing to moderate.</p>
+            </section>
+        </div>
+
+        <section class="section" aria-labelledby="orders-title">
+            <div class="section__header">
+                <h2 id="orders-title">Latest orders</h2>
+            </div>
+            <div class="table-wrap">
+                <table class="table admin-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Item</th>
+                        <th scope="col">Buyer</th>
+                        <th scope="col">Seller</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Price</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${view.recentOrders}">
+                        <td><a href="/orders/5000" th:href="@{/orders/{id}(id=${o.id})}" th:text="${'#' + o.id}">#5000</a></td>
+                        <td>
+                            <span class="cell-main" th:text="${o.listing.title}">Data structures textbook</span>
+                            <span class="cell-sub" th:text="${#temporals.format(o.createdAt, 'd MMM yyyy, HH:mm')}">1 Dec 2026, 10:00</span>
+                        </td>
+                        <td th:text="${o.buyer.username}">ausra_k</td>
+                        <td th:text="${o.seller.username}">mikel_b</td>
+                        <td><span class="badge" th:classappend="${'badge--' + #strings.toLowerCase(o.status.name())}"
+                                  th:text="#{${'orderStatus.' + o.status.name()}}">Completed</span></td>
+                        <td class="num price" th:text="'€' + ${#numbers.formatDecimal(o.price, 1, 'COMMA', 2, 'POINT')}">€22.00</td>
+                    </tr>
+                    <tr th:if="${view.recentOrders.isEmpty()}">
+                        <td colspan="6" class="text-muted">No orders yet.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="section" aria-labelledby="users-title">
+            <div class="section__header">
+                <h2 id="users-title">Newest members</h2>
+                <a href="/admin/users" th:href="@{/admin/users}">All members</a>
+            </div>
+            <div class="table-wrap">
+                <table class="table admin-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Member</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Joined</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${view.recentUsers}">
+                        <td>
+                            <span class="cell-main" th:text="${u.username}">mikel_b</span>
+                            <span class="cell-sub" th:text="${u.email}">mikel@rehand.test</span>
+                        </td>
+                        <td th:text="#{${'role.' + u.role.name()}}">Member</td>
+                        <td><span class="badge" th:classappend="${'badge--' + #strings.toLowerCase(u.status.name())}"
+                                  th:text="#{${'userStatus.' + u.status.name()}}">Active</span></td>
+                        <td>
+                            <time datetime="2026-01-01" th:datetime="${#temporals.format(u.createdAt, 'yyyy-MM-dd')}"
+                                  th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}">1 Jan 2026</time>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

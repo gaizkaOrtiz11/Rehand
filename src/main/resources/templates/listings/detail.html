@@ -81,6 +81,25 @@
                     <p class="buybox__price price" th:classappend="${l.status.name() == 'SOLD'} ? 'is-sold'"
                        th:text="'€' + ${#numbers.formatDecimal(l.price, 1, 'COMMA', 2, 'POINT')}">€24.50</p>
 
+                    <!-- Favorite toggle (step 7b). community.js sends it with fetch(); without JS it is a normal POST. -->
+                    <div class="cluster" th:if="${favorite != null}">
+                        <form action="/listings/1/favorite" method="post" data-favorite-form th:if="${favorite.allowed}"
+                              th:action="@{/listings/{id}/favorite(id=${l.id})}">
+                            <button class="btn btn--secondary btn--sm" type="submit" aria-pressed="false"
+                                    data-label-on="Saved" data-label-off="Save"
+                                    th:attr="aria-pressed=${favorite.favorited}">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                     th:attr="fill=(${favorite.favorited} ? 'currentColor' : 'none')">
+                                    <path d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.9 3.6 4.5 7 4.5c2.1 0 3.9 1.2 5 3 1.1-1.8 2.9-3 5-3 3.4 0 5.5 3.4 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/>
+                                </svg>
+                                <span data-favorite-label th:text="${favorite.favorited} ? 'Saved' : 'Save'">Save</span>
+                            </button>
+                        </form>
+                        <a class="btn btn--secondary btn--sm" href="/login" sec:authorize="isAnonymous()" th:href="@{/login}">Log in to save</a>
+                        <span class="text-muted text-small" data-favorite-count th:text="${favorite.countLabel}">Saved by 2 members</span>
+                        <a class="link-quiet" href="/favorites" sec:authorize="isAuthenticated()" th:href="@{/favorites}">Your favorites</a>
+                    </div>
+
                     <dl class="facts">
                         <div th:if="${l.brand != null}">
                             <dt>Brand</dt>
@@ -245,6 +264,28 @@
                         <span class="offer-count__go">Review</span>
                     </a>
 
+                    <!-- Chat with the seller (step 7a): continue the conversation, or a compact first-message form. -->
+                    <th:block sec:authorize="isAuthenticated()" th:if="${!detail.owner and l.status.name() != 'REMOVED'}">
+                        <th:block th:with="chatId=${@chatService.conversationIdFor(l.id, #authentication.principal.id)}">
+                            <a class="btn btn--secondary btn--block" href="/messages/1" th:if="${chatId != null}"
+                               th:href="@{'/messages/' + ${chatId} + '#composer'}">Continue conversation</a>
+                            <details id="message-seller" th:if="${chatId == null and (l.status.name() == 'ACTIVE' or l.status.name() == 'RESERVED')}"
+                                     th:open="${draftBody != null}">
+                                <summary class="btn btn--secondary btn--block">Message seller</summary>
+                                <form class="stack--sm mt-4" action="/listings/1/messages" method="post"
+                                      th:action="@{/listings/{id}/messages(id=${l.id})}">
+                                    <label class="label" for="message-seller-body"
+                                           th:text="${'Your message to ' + l.seller.username}">Your message to ausra_k</label>
+                                    <textarea class="textarea" id="message-seller-body" name="body" rows="3" maxlength="1000" required
+                                              placeholder="Ask about size, condition or pickup" aria-describedby="message-seller-help"
+                                              th:text="${draftBody}"></textarea>
+                                    <p class="field-hint" id="message-seller-help">Plain text, up to 1000 characters. Replies appear under Messages.</p>
+                                    <button class="btn btn--primary btn--block" type="submit">Send message</button>
+                                </form>
+                            </details>
+                        </th:block>
+                    </th:block>
+
                     <p class="assure">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/>
@@ -252,6 +293,38 @@
                         </svg>
                         <span>You pay from your Rehand wallet. The seller is paid after you confirm that the item arrived.</span>
                     </p>
+
+                    <!-- Report listing (step 8) -->
+                    <details class="mt-4" th:if="${!detail.owner and l.status.name() != 'REMOVED'}">
+                        <summary>Report this listing</summary>
+                        <form class="form mt-4" action="/reports" method="post" sec:authorize="isAuthenticated()"
+                              th:action="@{/reports}">
+                            <input type="hidden" name="listingId" value="1" th:value="${l.id}">
+                            <div class="field is-required">
+                                <label class="label" for="report-listing-reason">Reason</label>
+                                <select class="select" id="report-listing-reason" name="reason" required>
+                                    <option value="">Choose a reason</option>
+                                    <option th:each="r : ${reportReasons}" th:value="${r.name()}"
+                                            th:text="#{${'reportReason.' + r.name()}}" value="SPAM">Spam</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="report-listing-details">Details (optional)</label>
+                                <textarea class="textarea" id="report-listing-details" name="details" rows="3" maxlength="500"
+                                          aria-describedby="report-listing-details-help"></textarea>
+                                <div class="field-help" id="report-listing-details-help">
+                                    <p class="field-hint">Up to 500 characters. Only administrators read reports.</p>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn btn--secondary btn--sm" type="submit">Send report</button>
+                                <a href="/reports/mine" th:href="@{/reports/mine}">Your reports</a>
+                            </div>
+                        </form>
+                        <p class="mt-4" sec:authorize="isAnonymous()">
+                            <a href="/login" th:href="@{/login}">Log in</a> to report this listing.
+                        </p>
+                    </details>
                 </div>
 
                 <section class="panel panel--tint manage" aria-labelledby="manage-title" th:if="${detail.canManage}">
@@ -301,5 +374,6 @@
 
 <script src="/js/catalog.js" th:src="@{/js/catalog.js}" data-suggest-url="/api/search/suggest"
         th:attr="data-suggest-url=@{/api/search/suggest},data-listing-url=@{/listings/}" defer></script>
+<script src="/js/community.js" th:src="@{/js/community.js}" defer></script>
 </body>
 </html>

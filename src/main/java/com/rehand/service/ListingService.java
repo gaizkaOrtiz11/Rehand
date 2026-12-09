@@ -68,6 +68,14 @@ public class ListingService {
         this.offerService = offerService;
     }
 
+    /** Step 7b: new-listing alerts for followers and saved searches. Set by Spring; null in plain unit tests. */
+    private ListingAlerts listingAlerts;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setListingAlerts(ListingAlerts listingAlerts) {
+        this.listingAlerts = listingAlerts;
+    }
+
     // ================================================================ browse and search
 
     /**
@@ -200,12 +208,17 @@ public class ListingService {
         apply(form, listing, category);
         listing.setStatus(ListingStatus.ACTIVE);
         List<String> stored = storePhotos(files, listing);
+        Listing saved;
         try {
-            return listingRepository.save(listing);
+            saved = listingRepository.save(listing);
         } catch (RuntimeException e) {
             deleteFiles(stored);
             throw e;
         }
+        if (listingAlerts != null) {
+            listingAlerts.listingPublished(saved);
+        }
+        return saved;
     }
 
     /** The listing for the edit form, with photos loaded. Only the owner or an admin; not SOLD or REMOVED. */
@@ -297,6 +310,49 @@ public class ListingService {
         if (!listing.makeCover(photoId)) {
             throw new NotFoundException("Photo not found: " + photoId);
         }
+    }
+
+    // ================================================================ admin (step 8)
+
+    /**
+     * Admin restore of a REMOVED listing: it becomes ACTIVE again. Refused when the seller is banned
+     * (unban first). The caller has checked that the actor is an admin.
+     */
+    @Transactional
+    public Listing restore(Long id) {
+        listingRepository.findByIdForUpdate(id);
+        Listing listing = listingRepository.findDetailById(id)
+                .orElseThrow(() -> new NotFoundException("Listing not found: " + id));
+        if (listing.getStatus() != ListingStatus.REMOVED) {
+            throw new BusinessRuleException("Only a removed listing can be restored.");
+        }
+        if (listing.getSeller().isBanned()) {
+            throw new BusinessRuleException("The seller is banned. Unban them before restoring their listing.");
+        }
+        listing.setStatus(ListingStatus.ACTIVE);
+        return listing;
+    }
+
+    /**
+     * Hides every ACTIVE listing of a member who has just been banned and declines their open offers.
+     * Reserved and sold listings are left alone (an order or an accepted offer depends on them).
+     *
+     * @return the number of listings hidden
+     */
+    @Transactional
+    public int hideAllActiveOf(Long sellerId) {
+        List<Listing> active = listingRepository.findBySellerIdAndStatusIn(sellerId, AVAILABLE_ONLY,
+                PageRequest.of(0, 1000, Sort.by("id"))).getContent();
+        int hidden = 0;
+        for (Listing l : active) {
+            Listing locked = listingRepository.findByIdForUpdate(l.getId()).orElse(l);
+            if (locked.getStatus() == ListingStatus.ACTIVE) {
+                locked.hide();
+                offerService.closeOpenOffers(locked, null, "the seller's account was suspended.");
+                hidden++;
+            }
+        }
+        return hidden;
     }
 
     // ================================================================ seller pages

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss(${'Edit ' + category.name}, '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Edit category | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/admin" th:href="@{/admin}">Admin</a></li>
+                <li><a href="/admin/categories" th:href="@{/admin/categories}">Categories</a></li>
+                <li><span aria-current="page" th:text="${category.name}">Shoes</span></li>
+            </ol>
+        </nav>
+
+        <div class="page-header">
+            <div>
+                <h1>Edit <span th:text="${category.name}">Shoes</span></h1>
+                <p th:text="${category.listingCount + (category.listingCount == 1 ? ' listing' : ' listings') + ' and ' + category.childCount + (category.childCount == 1 ? ' subcategory' : ' subcategories')}">2 listings and 0 subcategories</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{admin/fragments :: nav('categories')}"></nav>
+
+        <div class="admin-detail">
+            <section class="panel panel--raised" aria-labelledby="edit-title">
+                <h2 class="panel__title" id="edit-title">Name, address and position</h2>
+                <form class="form" action="/admin/categories/1" method="post" novalidate
+                      th:action="@{/admin/categories/{id}(id=${category.id})}" th:object="${categoryForm}">
+                    <div th:replace="~{fragments/forms :: globalErrors}"></div>
+                    <div th:replace="~{fragments/forms :: textField('name', 'Name', 'text', true, 'Up to 80 characters.')}"></div>
+                    <div th:replace="~{fragments/forms :: textField('slug', 'Address (slug)', 'text', false, 'Changing it changes the public address /categories/... Leave empty to make it from the name.')}"></div>
+                    <div class="field" th:classappend="${#fields.hasErrors('parentId')} ? 'has-error'">
+                        <label class="label" for="parentId">Parent</label>
+                        <select class="select" id="parentId" th:field="*{parentId}" aria-describedby="parentId-help">
+                            <option value="">None (top level)</option>
+                            <option th:each="p : ${parentOptions}" th:value="${p.id}" th:text="${p.indentedName}" value="1">Clothing and shoes</option>
+                        </select>
+                        <div th:replace="~{fragments/forms :: fieldHelp('parentId', 'The category itself and its subcategories are not offered.')}"></div>
+                    </div>
+                    <div th:replace="~{fragments/forms :: numberField('sortOrder', 'Sort order', '0', '9999', '1', true, 'Lower numbers come first inside the parent.')}"></div>
+                    <div class="form-actions">
+                        <button class="btn btn--primary" type="submit">Save changes</button>
+                        <a class="btn btn--ghost" href="/admin/categories" th:href="@{/admin/categories}">Cancel</a>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="panel" aria-labelledby="delete-title">
+                <h2 class="panel__title" id="delete-title">Delete</h2>
+                <form action="/admin/categories/1/delete" method="post" th:if="${category.deletable}"
+                      th:action="@{/admin/categories/{id}/delete(id=${category.id})}"
+                      th:attr="data-confirm=${'Delete the category ' + category.name + '? This cannot be undone.'}"
+                      data-confirm="Delete this category?">
+                    <p class="mb-4">This category is empty and can be deleted.</p>
+                    <button class="btn btn--danger" type="submit">Delete category</button>
+                </form>
+                <p class="text-muted" th:unless="${category.deletable}">
+                    A category with listings (in any status) or with subcategories cannot be deleted.
+                    Move or delete them first.
+                </p>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

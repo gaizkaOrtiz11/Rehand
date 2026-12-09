@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss('Favorites', '/css/community.css')}">
+    <meta charset="utf-8">
+    <title>Favorites | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Favorites</h1>
+                <p>Items you saved. Sold ones stay here with a badge until you remove them.</p>
+            </div>
+        </div>
+
+        <nav th:replace="~{favorites/fragments :: tabs('favorites')}"></nav>
+
+        <h2 class="visually-hidden">Saved items</h2>
+
+        <p class="community-count" th:unless="${listings.empty}">
+            <span th:text="${listings.totalElements}">3</span>
+            <span th:text="${listings.totalElements == 1} ? 'saved item' : 'saved items'">saved items</span>
+        </p>
+
+        <ul class="listing-grid fav-grid" th:unless="${listings.empty}">
+            <li class="fav-item" th:each="l : ${listings.content}">
+                <article th:replace="~{fragments/listing-card :: card(${l})}"></article>
+                <form class="fav-item__remove" action="/listings/1/favorite" method="post"
+                      th:action="@{/listings/{id}/favorite(id=${l.id})}">
+                    <input type="hidden" name="from" value="favorites">
+                    <button class="link-button fav-item__button" type="submit">
+                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.9 3.6 4.5 7 4.5c2.1 0 3.9 1.2 5 3 1.1-1.8 2.9-3 5-3 3.4 0 5.5 3.4 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/>
+                        </svg>
+                        <span>Remove<span class="visually-hidden" th:text="${' ' + l.title + ' from favorites'}"> from favorites</span></span>
+                    </button>
+                </form>
+            </li>
+        </ul>
+
+        <div class="empty-state" th:if="${listings.empty}">
+            <svg class="empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.9 3.6 4.5 7 4.5c2.1 0 3.9 1.2 5 3 1.1-1.8 2.9-3 5-3 3.4 0 5.5 3.4 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/>
+            </svg>
+            <h2 class="empty-state__title">No favorites yet</h2>
+            <p>Open an item and press Save to keep it here. You can come back to it later or compare prices.</p>
+            <a class="btn btn--primary" href="/listings" th:href="@{/listings}">Browse listings</a>
+        </div>
+
+        <div th:replace="~{listings/fragments :: pagination(${pageWindow}, ${listings.number + 1}, ${listings.totalPages}, ${pageBase})}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -29,6 +29,7 @@ import com.rehand.dto.ShipForm;
 import com.rehand.exception.BusinessRuleException;
 import com.rehand.service.AppUserDetails;
 import com.rehand.service.OrderService;
+import com.rehand.service.ReviewService;
 
 /**
  * Checkout (buy now, or at the agreed price of an accepted offer with {@code ?offer=id}) and the order pages: list of purchases and sales, order detail and the four
@@ -43,9 +44,11 @@ public class OrderController {
     private static final String FLASH_ERROR = "flashError";
 
     private final OrderService orderService;
+    private final ReviewService reviewService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, ReviewService reviewService) {
         this.orderService = orderService;
+        this.reviewService = reviewService;
     }
 
     // ================================================================ checkout
@@ -146,6 +149,7 @@ public class OrderController {
             model.addAttribute("cancelForm", new CancelForm());
         }
         model.addAttribute("view", orderService.view(me.getId(), id));
+        model.addAttribute("reviewPanel", reviewService.panel(id, me.getId()));
         return "orders/detail";
     }
 

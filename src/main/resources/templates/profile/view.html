@@ -90,10 +90,13 @@
             </div>
 
         </div>
+
+        <section th:replace="~{profile/delete :: dangerZone}"></section>
     </div>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 
+<script src="/js/account.js" th:src="@{/js/account.js}" defer></script>
 </body>
 </html>

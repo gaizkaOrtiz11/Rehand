@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Delete account fragment | Rehand</title>
+</head>
+<body>
+<!--
+  "Danger zone" of the profile page (included by profile/view.html):
+      <section th:replace="~{profile/delete :: dangerZone}"></section>
+  POST /profile/delete (ProfileController.deleteAccount) with the fields password and understand.
+  A refusal comes back as the flash error at the top of /profile; the rules are in AccountDeletionService.
+-->
+<section class="danger-zone" id="delete-account" aria-labelledby="delete-account-title" th:fragment="dangerZone">
+    <div class="danger-zone__text">
+        <h2 class="danger-zone__title" id="delete-account-title">Delete account</h2>
+        <p>Your profile, listings, follows, favorites and saved searches go away for good. Orders and reviews
+            you shared with other members stay, without your name.</p>
+        <ul class="danger-zone__rules">
+            <li>Finish open orders (paid, shipped or delivered) first.</li>
+            <li>Withdraw your wallet balance to your bank first.</li>
+            <li>Open offers are closed for you; an accepted offer must be bought or expire.</li>
+        </ul>
+    </div>
+
+    <form class="form danger-zone__form" action="/profile/delete" th:action="@{/profile/delete}" method="post">
+        <div class="field is-required">
+            <label class="label" for="delete-password">Your password</label>
+            <div class="password-field">
+                <input class="input" type="password" id="delete-password" name="password" required maxlength="72"
+                       autocomplete="current-password" data-password-toggle>
+            </div>
+        </div>
+        <div class="field">
+            <label class="checkbox" for="delete-understand">
+                <input type="checkbox" id="delete-understand" name="understand" value="true" required>
+                <span>I understand that my account cannot be restored.</span>
+            </label>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn--danger" type="submit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+                Delete my account
+            </button>
+        </div>
+    </form>
+</section>
+</body>
+</html>

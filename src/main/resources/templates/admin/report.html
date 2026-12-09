@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head th:replace="~{fragments/layout :: headWithCss(${'Report #' + report.id}, '/css/admin.css')}">
+    <meta charset="utf-8">
+    <title>Report | Rehand</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main id="main">
+    <div class="container" th:with="r=${report}">
+
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/admin" th:href="@{/admin}">Admin</a></li>
+                <li><a href="/admin/reports" th:href="@{/admin/reports}">Reports</a></li>
+                <li><span aria-current="page" th:text="${'Report #' + r.id}">Report #9500</span></li>
+            </ol>
+        </nav>
+
+        <div class="page-header">
+            <div>
+                <h1>
+                    <span th:text="${'Report #' + r.id}">Report #9500</span>
+                    <span class="badge"
+                          th:classappend="${r.open} ? 'badge--pending' : (${r.status.name() == 'DISMISSED'} ? 'badge--neutral' : 'badge--accent')"
+                          th:text="#{${'reportStatus.' + r.status.name()}}">Open</span>
+                </h1>
+                <p>
+                    <span th:text="#{${'reportReason.' + r.reason.name()}}">Prohibited item</span>, reported by
+                    <a href="/users/2" th:href="@{/users/{id}(id=${r.reporter.id})}" th:text="${r.reporter.username}">ausra_k</a>
+                    on <time datetime="2026-01-01T10:00" th:datetime="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm')}"
+                             th:text="${#temporals.format(r.createdAt, 'd MMM yyyy, HH:mm')}">1 Jan 2026, 10:00</time>.
+                </p>
+            </div>
+        </div>
+
+        <div class="admin-detail">
+            <div class="stack">
+                <section class="panel" aria-labelledby="details-title">
+                    <h2 class="panel__title" id="details-title">What the member wrote</h2>
+                    <p class="report-quote" th:if="${r.details != null}" th:text="${r.details}">The seller asks to pay outside the app.</p>
+                    <p class="text-muted" th:if="${r.details == null}">No details were given, only the reason.</p>
+                </section>
+
+                <section class="panel" aria-labelledby="target-title">
+                    <h2 class="panel__title" id="target-title" th:text="${r.aboutListing} ? 'Reported listing' : 'Reported member'">Reported listing</h2>
+
+                    <div class="report-target" th:if="${r.aboutListing}" th:with="l=${r.listing}">
+                        <img class="report-target__thumb" src="/img/placeholder-photo.svg" width="96" height="120" alt=""
+                             th:src="${l.firstPhotoUrl != null} ? @{${l.firstPhotoUrl}} : @{/img/placeholder-photo.svg}">
+                        <div class="stack--sm">
+                            <p class="cell-main">
+                                <a href="/listings/1003" th:href="@{/listings/{id}(id=${l.id})}" th:text="${l.title}">Court sneakers, size 43</a>
+                            </p>
+                            <dl class="meta-list">
+                                <dt>Status</dt>
+                                <dd><span class="badge" th:classappend="${'badge--' + #strings.toLowerCase(l.status.name())}"
+                                          th:text="#{${'listingStatus.' + l.status.name()}}">Available</span></dd>
+                                <dt>Price</dt>
+                                <dd class="price" th:text="'€' + ${#numbers.formatDecimal(l.price, 1, 'COMMA', 2, 'POINT')}">€28.00</dd>
+                                <dt>Category</dt>
+                                <dd th:text="${l.category.name}">Shoes</dd>
+                                <dt>Seller</dt>
+                                <dd>
+                                    <a href="/admin/users" th:href="@{/admin/users(q=${l.seller.username})}" th:text="${l.seller.username}">mikel_b</a>
+                                    <span class="badge badge--banned" th:if="${l.seller.banned}">Banned</span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <dl class="meta-list" th:unless="${r.aboutListing}" th:with="u=${r.reportedUser}">
+                        <dt>Username</dt>
+                        <dd><a href="/admin/users" th:href="@{/admin/users(q=${u.username})}" th:text="${u.username}">ausra_k</a></dd>
+                        <dt>Email</dt>
+                        <dd th:text="${u.email}">ausra@rehand.test</dd>
+                        <dt>Status</dt>
+                        <dd><span class="badge" th:classappend="${'badge--' + #strings.toLowerCase(u.status.name())}"
+                                  th:text="#{${'userStatus.' + u.status.name()}}">Active</span></dd>
+                        <dt>Member since</dt>
+                        <dd th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}">1 Jan 2026</dd>
+                    </dl>
+
+                    <p class="mt-4 text-muted" th:if="${otherOpen > 0}"
+                       th:text="${otherOpen + (otherOpen == 1 ? ' other open report is' : ' other open reports are') + ' about the same target. Removing or banning resolves them too.'}">
+                        1 other open report is about the same target.</p>
+                </section>
+            </div>
+
+            <aside class="stack">
+                <section class="panel panel--tint" aria-labelledby="outcome-title" th:if="${r.open}">
+                    <h2 class="panel__title" id="outcome-title">Decide</h2>
+                    <div class="outcome-list">
+                        <form class="outcome" action="/admin/reports/1/dismiss" method="post"
+                              th:action="@{/admin/reports/{id}/dismiss(id=${r.id})}">
+                            <p>Nothing breaks the rules. Close the report without action.</p>
+                            <button class="btn btn--secondary btn--sm" type="submit">Dismiss</button>
+                        </form>
+                        <form class="outcome" action="/admin/reports/1/resolve" method="post"
+                              th:action="@{/admin/reports/{id}/resolve(id=${r.id})}">
+                            <p>The problem was handled another way, for example with a warning.</p>
+                            <button class="btn btn--secondary btn--sm" type="submit">Resolve</button>
+                        </form>
+                        <form class="outcome" action="/admin/reports/1/remove-listing" method="post"
+                              th:if="${r.aboutListing and (r.listing.status.name() == 'ACTIVE' or r.listing.status.name() == 'HIDDEN')}"
+                              th:action="@{/admin/reports/{id}/remove-listing(id=${r.id})}"
+                              data-confirm="Remove this listing? The seller is told and open offers on it are declined.">
+                            <p>Take the listing down. The seller gets a notification.</p>
+                            <button class="btn btn--danger btn--sm" type="submit">Resolve and remove listing</button>
+                        </form>
+                        <form class="outcome" action="/admin/reports/1/ban" method="post"
+                              th:if="${!r.targetUser.banned and !r.targetUser.admin and r.targetUser.id != meId}"
+                              th:action="@{/admin/reports/{id}/ban(id=${r.id})}"
+                              data-confirm="Ban this member? They cannot log in any more and their available listings are hidden.">
+                            <p th:text="${'Ban ' + r.targetUser.username + '. Their available listings are hidden.'}">Ban mikel_b. Their available listings are hidden.</p>
+                            <button class="btn btn--danger btn--sm" type="submit">Resolve and ban member</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="panel" aria-labelledby="handled-title" th:unless="${r.open}">
+                    <h2 class="panel__title" id="handled-title">Handled</h2>
+                    <dl class="meta-list">
+                        <dt>Outcome</dt>
+                        <dd th:text="#{${'reportStatus.' + r.status.name()}}">Action taken</dd>
+                        <dt>By</dt>
+                        <dd th:text="${r.handledBy != null} ? ${r.handledBy.username} : 'Unknown'">admin</dd>
+                        <dt>On</dt>
+                        <dd th:text="${r.resolvedAt != null} ? ${#temporals.format(r.resolvedAt, 'd MMM yyyy, HH:mm')} : '-'">2 Dec 2026, 10:00</dd>
+                    </dl>
+                </section>
+
+                <a href="/admin/reports" th:href="@{/admin/reports}">Back to the queue</a>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

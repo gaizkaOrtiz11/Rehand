@@ -178,6 +178,30 @@
                     <li><a class="link-quiet" href="/listings" th:href="@{/listings}">Clear all</a></li>
                 </ul>
 
+                <!-- Save this search (step 7b): posts the current filters with a name to /saved-searches. -->
+                <form class="panel panel--tint stack--sm mb-4" action="/saved-searches" method="post"
+                      th:action="@{/saved-searches}" th:if="${criteria.filtered}" sec:authorize="isAuthenticated()">
+                    <input type="hidden" name="q" value="" th:each="p : ${hiddenParams}" th:name="${p[0]}" th:value="${p[1]}">
+                    <label class="label" for="save-search-name">Save this search</label>
+                    <div class="offer-make__row">
+                        <input class="input" id="save-search-name" name="name" type="text" required maxlength="60"
+                               autocomplete="off" aria-describedby="save-search-help"
+                               th:value="${criteria.q != null and !#strings.isEmpty(criteria.q)} ? ${#strings.abbreviate(criteria.q, 60)} : (${ctx.selected != null} ? ${ctx.selected.name} : '')">
+                        <button class="btn btn--secondary" type="submit">Save</button>
+                    </div>
+                    <label class="checkbox">
+                        <input type="checkbox" name="notify" value="true" checked>
+                        <span>Tell me when a new listing matches</span>
+                    </label>
+                    <p class="field-hint" id="save-search-help">
+                        Keeps keyword, category, price, one condition and city.
+                        <a href="/saved-searches" th:href="@{/saved-searches}">Your saved searches</a>
+                    </p>
+                </form>
+                <p class="text-muted text-small mb-4" th:if="${criteria.filtered}" sec:authorize="isAnonymous()">
+                    <a href="/login" th:href="@{/login}">Log in</a> to save this search and hear about new matches.
+                </p>
+
                 <ul class="listing-grid" th:unless="${page.empty}">
                     <li th:each="l : ${page.content}"><article th:replace="~{fragments/listing-card :: card(${l})}"></article></li>
                 </ul>
